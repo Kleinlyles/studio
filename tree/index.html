@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="google" content="notranslate">
+<title>Merry Christmas</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#05070f}
+  #sky{position:fixed;top:0;left:0;display:block}
+  .ui{position:fixed;left:0;right:0;text-align:center;color:#eaf1ff;font-family:'Segoe UI','PingFang SC',Georgia,serif;pointer-events:none;text-shadow:0 0 18px rgba(120,170,255,.45)}
+  .sig{top:5.5%;font-size:15px;letter-spacing:5px;color:#8fa8d8;font-weight:300}
+  .mc{bottom:19.5%;font-style:italic;font-size:40px;letter-spacing:2px;font-weight:600;color:#f4f8ff;text-shadow:0 0 26px rgba(150,190,255,.6)}
+  .names{bottom:13%;font-size:25px;letter-spacing:9px;font-style:italic;color:#d6e4ff}
+  .names .star{color:#bcd4ff}
+  .count{bottom:8%;font-size:15px;letter-spacing:2px;color:#9fb8e8;line-height:2}
+  .hint{bottom:3.5%;font-size:12.5px;letter-spacing:3px;color:#5f74a0}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div class="ui sig">handmade by Arin &nbsp;·&nbsp; for Celene only</div>
+<div class="ui mc">Merry Christmas</div>
+<div class="ui names">Arin &nbsp;<span class="star">&#10022;</span>&nbsp; Celene</div>
+<div class="ui count" id="count"></div>
+<div class="ui hint">tap to light it up again</div>
+<script>
+const cv=document.getElementById('sky'),ctx=cv.getContext('2d');
+let W,H,CX,CY,TREE_H,TREE_TOP,BASE_R;
+const DPR=Math.min(window.devicePixelRatio||1,2);
+function resize(){
+  W=window.innerWidth;H=window.innerHeight;
+  cv.style.width=W+'px';cv.style.height=H+'px';
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  CX=W/2;TREE_TOP=H*0.19;TREE_H=H*0.54;CY=TREE_TOP+TREE_H;BASE_R=Math.min(W*0.205,TREE_H*0.45);
+  build();
+}
+function glow(size,r,g,b){
+  const c=document.createElement('canvas');c.width=c.height=size;
+  const x=c.getContext('2d');const gr=x.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
+  gr.addColorStop(0,'rgba('+r+','+g+','+b+',1)');
+  gr.addColorStop(.35,'rgba('+r+','+g+','+b+',.55)');
+  gr.addColorStop(1,'rgba('+r+','+g+','+b+',0)');
+  x.fillStyle=gr;x.fillRect(0,0,size,size);return c;
+}
+const gWhite=glow(40,210,228,255),gBlue=glow(40,120,170,255);
+let pts=[],ribbon=[],snow=[],flutter=[];
+let startT=0;
+function build(){
+  pts=[];ribbon=[];
+  const turns=6.0, N=620;
+  for(let i=0;i<N;i++){
+    const t=i/(N-1);
+    const y=TREE_TOP+t*TREE_H;
+    const r=t*BASE_R;
+    const ang=t*turns*Math.PI*2;
+    const jx=(Math.random()-.5)*5, jy=(Math.random()-.5)*5;
+    pts.push({base:ang,r:r,y:y,t:t,jx:jx,jy:jy,size:2.0+Math.random()*2.6,
+      tw:Math.random()*Math.PI*2,col:Math.random()<0.8?gWhite:gBlue});
+  }
+  for(let i=0;i<230;i++){
+    const t=Math.pow(Math.random(),0.7);
+    const y=TREE_TOP+t*TREE_H;
+    const r=Math.random()*t*BASE_R*0.9;
+    const ang=Math.random()*Math.PI*2;
+    pts.push({base:ang,r:r,y:y,t:t,jx:0,jy:0,size:0.9+Math.random()*1.7,
+      tw:Math.random()*Math.PI*2,col:gWhite});
+  }
+  for(let k=0;k<2;k++){
+    for(let i=0;i<300;i++){
+      const t=i/299;
+      const y=TREE_TOP+t*TREE_H;
+      const r=t*BASE_R*1.08;
+      const ang=t*3.4*Math.PI*2+k*Math.PI;
+      ribbon.push({base:ang,r:r,y:y,t:t,off:k,tw:Math.random()*Math.PI*2});
+    }
+  }
+  if(snow.length===0){
+    for(let i=0;i<120;i++) snow.push({x:Math.random()*W,y:Math.random()*H,
+      r:0.6+Math.random()*2.2,sp:0.25+Math.random()*0.8,dr:(Math.random()-.5)*0.4,a:0.3+Math.random()*0.6});
+  }
+  flutter=[];
+  const spots=[[-0.62,0.42],[0.64,0.30],[0.46,0.62],[-0.32,0.72]];
+  for(const s of spots){
+    flutter.push({cx:CX+s[0]*BASE_R*1.95,cy:TREE_TOP+s[1]*TREE_H,
+      ph:Math.random()*Math.PI*2,sp:0.6+Math.random()*0.45,sc:1.15+Math.random()*0.45,
+      amp:16+Math.random()*14,born:Math.random()*2});
+  }
+  startT=performance.now();
+}
+function drawStar(x,y,R,a){
+  ctx.save();ctx.translate(x,y);ctx.globalCompositeOperation='lighter';
+  ctx.globalAlpha=a*0.9;ctx.drawImage(gWhite,-R*2.4,-R*2.4,R*4.8,R*4.8);
+  ctx.globalAlpha=a;
+  ctx.fillStyle='rgba(224,238,255,'+a+')';
+  for(let f=0;f<2;f++){
+    ctx.beginPath();
+    for(let i=0;i<3;i++){
+      const ang=-Math.PI/2+f*Math.PI+i*2*Math.PI/3;
+      const px=Math.cos(ang)*R,py=Math.sin(ang)*R;
+      i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    }
+    ctx.closePath();ctx.fill();
+  }
+  ctx.strokeStyle='rgba(200,224,255,'+a*0.8+')';ctx.lineWidth=1.4;
+  for(let i=0;i<4;i++){
+    const ang=i*Math.PI/4;const L=R*(i%2?1.8:3.0);
+    ctx.beginPath();ctx.moveTo(-Math.cos(ang)*L,-Math.sin(ang)*L);
+    ctx.lineTo(Math.cos(ang)*L,Math.sin(ang)*L);ctx.stroke();
+  }
+  ctx.restore();
+}
+function foreWing(f){
+  ctx.beginPath();
+  ctx.moveTo(1,-1);
+  ctx.quadraticCurveTo(16*f,-32, 40*f,-27);
+  ctx.quadraticCurveTo(34*f,-13, 27*f,-3);
+  ctx.quadraticCurveTo(13*f,-2, 1,-1);
+  ctx.closePath();
+}
+function hindWing(f){
+  ctx.beginPath();
+  ctx.moveTo(1,1);
+  ctx.quadraticCurveTo(13*f,6, 25*f,15);
+  ctx.quadraticCurveTo(22*f,30, 7*f,23);
+  ctx.quadraticCurveTo(2*f,12, 1,1);
+  ctx.closePath();
+}
+function drawButterfly(b,now){
+  const age=(now/1000)-startT/1000-b.born;
+  if(age<0)return;
+  const appear=Math.min(1,age/1.2);
+  const t=now/1000*b.sp+b.ph;
+  const x=b.cx+Math.cos(t*0.7)*b.amp;
+  const y=b.cy+Math.sin(t)*b.amp*0.7;
+  const fold=0.42+0.58*Math.abs(Math.sin(t*2.6));
+  ctx.save();ctx.translate(x,y);ctx.scale(b.sc*appear,b.sc*appear);
+  ctx.globalCompositeOperation='lighter';
+  ctx.globalAlpha=appear*0.4;ctx.drawImage(gBlue,-48,-40,96,80);
+  for(const side of [1,-1]){
+    ctx.save();ctx.scale(side,1);
+    const g=ctx.createLinearGradient(0,-28,34,22);
+    g.addColorStop(0,'rgba(180,215,255,'+appear+')');
+    g.addColorStop(.42,'rgba(66,116,228,'+appear+')');
+    g.addColorStop(1,'rgba(8,11,30,'+appear+')');
+    ctx.fillStyle=g;
+    foreWing(fold);ctx.fill();
+    hindWing(fold);ctx.fill();
+    ctx.strokeStyle='rgba(205,228,255,'+appear*0.55+')';ctx.lineWidth=0.7;
+    foreWing(fold);ctx.stroke();hindWing(fold);ctx.stroke();
+    ctx.restore();
+  }
+  ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='rgba(14,18,38,'+appear+')';
+  ctx.beginPath();ctx.ellipse(0,3,2.0,10,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(150,190,255,'+appear*0.5+')';ctx.lineWidth=0.8;
+  ctx.beginPath();ctx.moveTo(0,-7);ctx.quadraticCurveTo(-5,-15,-9,-16);ctx.moveTo(0,-7);ctx.quadraticCurveTo(5,-15,9,-16);ctx.stroke();
+  ctx.restore();
+}
+function frame(now){
+  ctx.clearRect(0,0,W,H);
+  ctx.globalCompositeOperation='source-over';
+  const rot=now*0.00034;
+  const prog=Math.min(1,(now-startT)/2600);
+  ctx.globalCompositeOperation='lighter';
+  for(const s of snow){
+    s.y+=s.sp;s.x+=s.dr;if(s.y>H){s.y=-4;s.x=Math.random()*W}
+    ctx.globalAlpha=s.a;ctx.drawImage(gWhite,s.x-s.r*3,s.y-s.r*3,s.r*6,s.r*6);
+  }
+  for(const p of ribbon){
+    const reveal=Math.max(0,Math.min(1,(prog-p.t*0.5)*2));
+    if(reveal<=0)continue;
+    const a=p.base+rot*0.8;
+    const depth=Math.sin(a);
+    const x=CX+Math.cos(a)*p.r;
+    const sc=0.55+0.45*((depth+1)/2);
+    const tw=0.7+0.3*Math.sin(now*0.003+p.tw);
+    ctx.globalAlpha=0.2*reveal*sc*tw;
+    ctx.fillStyle=p.off? 'rgba(185,210,255,1)':'rgba(230,240,255,1)';
+    ctx.beginPath();ctx.arc(x,p.y,2.6*sc,0,Math.PI*2);ctx.fill();
+  }
+  for(const p of pts){
+    const reveal=prog>=1?1:Math.max(0,Math.min(1,(prog - p.t*0.42)*3.2));
+    if(reveal<=0)continue;
+    const a=p.base+rot;
+    const depth=Math.sin(a);
+    const x=CX+Math.cos(a)*p.r+p.jx;
+    const y=p.y+p.jy;
+    const dn=(depth+1)/2;
+    const sc=0.5+0.5*dn;
+    const tw=0.6+0.4*Math.sin(now*0.004+p.tw);
+    const sz=p.size*sc*2.2*tw;
+    ctx.globalAlpha=reveal*(0.35+0.65*dn)*tw;
+    ctx.drawImage(p.col,x-sz,y-sz,sz*2,sz*2);
+  }
+  const sa=prog>=1?(0.85+0.15*Math.sin(now*0.004)):Math.max(0,prog*1.2);
+  drawStar(CX,TREE_TOP-2,13,Math.min(1,sa));
+  /* old canvas butterflies disabled -- using real PNGs */
+  requestAnimationFrame(frame);
+}
+function updateCount(){
+  const now=new Date();
+  const xmas=new Date(now.getFullYear(),11,25);
+  if(now>xmas) xmas.setFullYear(now.getFullYear()+1);
+  const met=new Date(2026,7,26);
+  const d1=Math.ceil((xmas-now)/86400000);
+  const together=Math.floor((now-met)/86400000)+1;
+  const hundred=new Date(2026,11,3);
+  let extra='';
+  const dh=Math.ceil((hundred-now)/86400000);
+  if(dh>0&&dh<=30) extra='<br>'+dh+' days to our 100th &#9825;';
+  document.getElementById('count').innerHTML=d1+' days to Christmas &nbsp;·&nbsp; together for '+together+' days'+extra;
+}
+addEventListener('resize',resize);
+cv.addEventListener('pointerdown',()=>{startT=performance.now();});
+resize();updateCount();requestAnimationFrame(frame);
+</script>
+
+<!--BF_START-->
+<style>
+.bf{position:fixed;transform:translate(-50%,-50%);pointer-events:none;z-index:60;filter:drop-shadow(0 0 10px rgba(80,160,255,.55));animation-name:bffloat;animation-timing-function:ease-in-out;animation-iteration-count:infinite;will-change:transform;}
+@keyframes bffloat{0%{transform:translate(-50%,-50%) translateY(0) rotate(-4deg);}50%{transform:translate(-50%,-50%) translateY(-18px) rotate(4deg);}100%{transform:translate(-50%,-50%) translateY(0) rotate(-4deg);}}
+</style>
+<img class="bf" src="../day100/butterflies/cut/work-58757944.png" style="left:38%;top:33%;width:170px;animation-duration:7s;animation-delay:0s;">
+<img class="bf" src="../day100/butterflies/cut/work-58757527.png" style="left:63%;top:43%;width:135px;animation-duration:9s;animation-delay:1.4s;">
+<img class="bf" src="../day100/butterflies/cut/work-58757438.png" style="left:33%;top:58%;width:125px;animation-duration:8s;animation-delay:3s;">
+<img class="bf" src="../day100/butterflies/cut/work-58756473.png" style="left:65%;top:62%;width:150px;animation-duration:10s;animation-delay:2.2s;">
+<img class="bf" src="../day100/butterflies/cut/work-58757935.png" style="left:50%;top:24%;width:110px;animation-duration:11s;animation-delay:4s;">
+<!--BF_END-->
+</body>
+</html>
